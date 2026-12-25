@@ -41,6 +41,10 @@ The backend loads `backend/.env`. Set `GEMINI_API_KEY` and optionally `GEMINI_MO
 
 OpenStreetMap supplies map tiles and Nominatim location lookups. Location access requires browser permission and a supported secure context such as localhost. Manual location entry remains available if lookup fails.
 
+## Deploy a public demo
+
+The root `render.yaml` configures the FastAPI service on Render, and `netlify.toml` configures the Vite build and same-origin API proxy on Netlify. Deploy the Render Blueprint first, then replace the placeholder API host in `netlify.toml` with the deployed Render service URL before deploying or redeploying the Netlify site. The API uses SQLite by default; hosted local files may be reset, so this demo is not intended for persistent or sensitive reports. Set `GEMINI_API_KEY` in Render only if live Gemini features are wanted.
+
 ## Current scope
 
 This build provides public demo monitoring and a complaint-drafting workflow. Citizen registration, login, saved personal complaint records, administrator updates and audit logs, and backend email delivery are not implemented. The app does not submit reports to government systems or claim that an email was delivered. Demo status history is fictional. Illustrations serve as report image placeholders.
