@@ -136,4 +136,5 @@ async def get_summary():
 @app.get("/api/config")
 def config():
     return {"categories":services.CATEGORIES,"departments":services.DEPARTMENTS,
-            "ai_configured":bool(os.getenv("GEMINI_API_KEY"))}
+            "ai_configured":bool(os.getenv("GEMINI_API_KEY")),
+            "gemini_retry_attempts":services.GEMINI_RETRY_ATTEMPTS}

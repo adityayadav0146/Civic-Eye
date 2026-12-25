@@ -6,29 +6,28 @@ An independent NCR civic reporting workspace with a React interface and FastAPI 
 
 Use Python 3.11 or 3.12 and Node.js 20 or newer.
 
-In a terminal, from the project root:
+On Windows, this workspace provides folder-open tasks for the backend and frontend. VS Code asks before allowing automatic tasks; they run only after you trust the workspace and explicitly allow them. Otherwise, run `CivicEye: start backend` and `CivicEye: start frontend` from **Terminal > Run Task**. Then open http://localhost:5173; backend API documentation is at http://localhost:8000/docs. The backend task reuses only a server that reports the current retry version, refuses to silently use an older backend, and never overwrites `backend/.env`.
+
+For the first setup only, create the Python environment and install dependencies from the project root:
 
 ```powershell
-cd backend
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-Copy-Item .env.example .env
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+Set-Location backend
+py -3.12 -m venv .venv312
+.\.venv312\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-In a second terminal:
+Set up the frontend once:
 
 ```powershell
-cd frontend
+Set-Location frontend
 npm install
-npm run dev
 ```
 
-Open the local URL printed by Vite, usually http://localhost:5173. API documentation is at http://localhost:8000/docs. On macOS or Linux, use `python3 -m venv .venv`, `source .venv/bin/activate`, and `cp .env.example .env` in the backend directory.
+Create `backend/.env` from `.env.example` only if it does not already exist, then add your Gemini API key there. Keep that key private. On macOS or Linux, create a Python environment with `python3 -m venv .venv`, activate it, install `backend/requirements.txt`, and run the backend and frontend commands manually.
 
 ## Configuration
 
-The backend loads `backend/.env`. Set `GEMINI_API_KEY` and optionally `GEMINI_MODEL` to use Gemini image analysis, complaint drafting and aggregate summaries. The default model is `gemini-3.5-flash-lite`, a low-latency multimodal model. Without a key, image analysis returns an explicitly labelled demo result and letters use a template. A failed Gemini request also falls back to the labelled result.
+The backend loads `backend/.env`. Set `GEMINI_API_KEY` and optionally `GEMINI_MODEL` to use Gemini image analysis, complaint drafting and aggregate summaries. The default model is `gemini-3.5-flash-lite`, a low-latency multimodal model. Transient Gemini server errors are retried up to three times with exponential backoff. Without a key, image analysis returns an explicitly labelled demo result and letters use a template; persistent Gemini failures return a labelled demo result with a diagnostic.
 
 `DATABASE_URL` defaults to SQLite. SQLAlchemy models are separate from the API. A PostgreSQL connection URL and the matching SQLAlchemy driver can be used when migrating. The initial tables and sample records are created on startup. Schema migrations for existing databases are not included.
 

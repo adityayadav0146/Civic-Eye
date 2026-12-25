@@ -38,6 +38,10 @@ class PublicFlows(unittest.TestCase):
         self.assertEqual(len(self.client.get("/api/authorities").json()), 5)
         self.assertEqual(self.client.post("/api/summary").json()["mode"], "computed")
 
+    def test_api_config_exposes_backend_retry_version(self):
+        config = self.client.get("/api/config").json()
+        self.assertEqual(config["gemini_retry_attempts"], services.GEMINI_RETRY_ATTEMPTS)
+
     def test_analysis_and_draft(self):
         image = BytesIO()
         Image.new("RGB", (40, 40), "blue").save(image, "PNG")
@@ -61,6 +65,41 @@ class GeminiTimeoutHandling(unittest.IsolatedAsyncioTestCase):
             result, error = await services.gemini([], "test")
         self.assertIsNone(result)
         self.assertIn("90 seconds", error)
+
+class GeminiTransientFailureHandling(unittest.IsolatedAsyncioTestCase):
+    async def test_retries_503_and_returns_success(self):
+        expected = {"result":"ok"}
+        unavailable = httpx.Response(503, request=httpx.Request("POST", "https://example.test"))
+        success = httpx.Response(
+            200,
+            json={"candidates":[{"content":{"parts":[{"text":json.dumps(expected)}]}}]},
+            request=httpx.Request("POST", "https://example.test")
+        )
+        client = AsyncMock()
+        client.post.side_effect = [unavailable, success]
+        context = AsyncMock()
+        context.__aenter__.return_value = client
+        with patch.dict(os.environ, {"GEMINI_API_KEY":"test-key"}), \
+             patch("app.services.httpx.AsyncClient", return_value=context), \
+             patch("app.services.asyncio.sleep", new_callable=AsyncMock):
+            result, error = await services.gemini([], "test")
+        self.assertEqual(result, expected)
+        self.assertIsNone(error)
+        self.assertEqual(client.post.await_count, 2)
+
+    async def test_reports_503_after_bounded_retries(self):
+        unavailable = httpx.Response(503, request=httpx.Request("POST", "https://example.test"))
+        client = AsyncMock()
+        client.post.return_value = unavailable
+        context = AsyncMock()
+        context.__aenter__.return_value = client
+        with patch.dict(os.environ, {"GEMINI_API_KEY":"test-key"}), \
+             patch("app.services.httpx.AsyncClient", return_value=context), \
+             patch("app.services.asyncio.sleep", new_callable=AsyncMock):
+            result, error = await services.gemini([], "test")
+        self.assertIsNone(result)
+        self.assertIn(f"after {services.GEMINI_RETRY_ATTEMPTS} attempts (HTTP 503)", error)
+        self.assertEqual(client.post.await_count, services.GEMINI_RETRY_ATTEMPTS)
 
 class GeminiSchemaHandling(unittest.IsolatedAsyncioTestCase):
     async def test_analysis_requests_and_accepts_schema_constrained_object(self):
