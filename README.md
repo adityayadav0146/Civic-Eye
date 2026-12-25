@@ -43,7 +43,7 @@ OpenStreetMap supplies map tiles and Nominatim location lookups. Location access
 
 ## Deploy a public demo
 
-The root `render.yaml` configures the FastAPI service on Render, and `netlify.toml` configures the Vite build and same-origin API proxy on Netlify. Deploy the Render Blueprint first, then replace the placeholder API host in `netlify.toml` with the deployed Render service URL before deploying or redeploying the Netlify site. The API uses SQLite by default; hosted local files may be reset, so this demo is not intended for persistent or sensitive reports. Set `GEMINI_API_KEY` in Render only if live Gemini features are wanted.
+The root `render.yaml` configures the FastAPI service on Render, and `netlify.toml` configures the Vite build and same-origin API proxy on Netlify. The API uses SQLite by default; hosted local files may be reset, so this demo is not intended for persistent or sensitive reports. Set `GEMINI_API_KEY` in Render only if live Gemini features are wanted.
 
 ## Current scope
 

@@ -5,7 +5,7 @@ publish = "dist"
 
 [[redirects]]
 from = "/api/*"
-to = "https://REPLACE-WITH-RENDER-API-URL.onrender.com/api/:splat"
+to = "https://civiceye-api-2xzm.onrender.com/api/:splat"
 status = 200
 
 [[redirects]]
